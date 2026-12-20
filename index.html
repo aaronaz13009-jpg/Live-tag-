@@ -1,0 +1,943 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>יומן משחק</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#D9480F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="יומן משחק">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{color-scheme:light;
+  --bg:#F1F3EF; --surface:#FFFFFF; --surface-2:#E7EBE5; --ink:#142019; --muted:#56655C; --line:#D2D9D0;
+  --accent:#D9480F; --accent-ink:#FFFFFF;
+  --pos:#17784E; --pos-bg:#DAEEE2;
+  --neg:#B03030; --neg-bg:#F6DCDA;
+  --neu:#3B5F83; --neu-bg:#DDE7F1;
+  --display:system-ui,-apple-system,'Arial Hebrew',sans-serif;
+  --body:system-ui,-apple-system,'Arial Hebrew','Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1612; --surface:#18221C; --surface-2:#212D26; --ink:#E9EFE9; --muted:#9BAB9F; --line:#2D3C33;
+    --accent:#FF8A4C; --accent-ink:#1B0E05;
+    --pos:#55C98F; --pos-bg:#173A2A;
+    --neg:#FF8077; --neg-bg:#42201F;
+    --neu:#85B4E3; --neu-bg:#1B2E41;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1612; --surface:#18221C; --surface-2:#212D26; --ink:#E9EFE9; --muted:#9BAB9F; --line:#2D3C33;
+  --accent:#FF8A4C; --accent-ink:#1B0E05;
+  --pos:#55C98F; --pos-bg:#173A2A;
+  --neg:#FF8077; --neg-bg:#42201F;
+  --neu:#85B4E3; --neu-bg:#1B2E41;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:calc(92px + env(safe-area-inset-bottom,0px));
+  -webkit-tap-highlight-color:transparent;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:40}
+[hidden]{display:none!important}
+.wrap{max-width:1100px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:600;letter-spacing:.01em}
+.num,.tn{font-variant-numeric:tabular-nums}
+
+/* En-tête */
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 0 10px;flex-wrap:wrap}
+.brand{font:700 22px/1 var(--display);letter-spacing:.02em;text-transform:uppercase}
+.ctx{color:var(--muted);font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 140px}
+.sync{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--pos);display:inline-block}
+.sync.saving i{background:var(--accent)}
+.sync.error i{background:var(--neg)}
+.sync.local i{background:var(--neu)}
+
+/* Barre chrono */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px;box-shadow:0 2px 0 var(--line)}
+.bar-a{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.clockbox{display:flex;align-items:baseline;gap:10px;margin-inline-end:auto}
+.clock{direction:ltr;unicode-bidi:isolate;font:700 46px/1 var(--display);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.per{font:500 15px var(--display);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.run{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--neg);margin-right:6px;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:9px 13px;min-height:44px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent;min-width:104px;justify-content:center}
+.btn.small{min-height:36px;padding:6px 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.chip:focus-visible,.crit:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.bar-b{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.bar-b .hint{min-width:0;flex:1 1 180px}
+.bar-b strong{color:var(--ink)}
+.selpill{display:inline-block;background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:1px 8px;font-weight:600}
+
+/* Live */
+.cols{display:grid;gap:18px;margin-top:16px}
+@media (min-width:760px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.sec-h h2{font-size:20px;text-transform:uppercase;letter-spacing:.06em}
+.sec-h small{color:var(--muted);font-size:13px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+.chip{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-height:58px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);text-align:start;min-width:0}
+.chip .n{font:700 25px/1 var(--display)}
+.chip .nm{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip .cnt{position:absolute;top:4px;inset-inline-end:6px;font:600 12px var(--body);color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.chip[aria-pressed="true"] .cnt{color:var(--accent-ink)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
+.k-pos{--k:var(--pos);--kbg:var(--pos-bg)}
+.k-neg{--k:var(--neg);--kbg:var(--neg-bg)}
+.k-neu{--k:var(--neu);--kbg:var(--neu-bg)}
+.crit{display:flex;align-items:center;gap:8px;min-height:58px;padding:8px 10px;border:1px solid var(--line);border-inline-start:6px solid var(--k);border-radius:8px;background:var(--kbg);text-align:start;font-weight:600;line-height:1.2}
+.crit .g{font:700 22px/1 var(--display);color:var(--k);width:16px;text-align:center;flex:none}
+.crit.armed{outline:3px solid var(--accent);outline-offset:1px}
+.crit:active,.chip:active{transform:scale(.97)}
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.feed li{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 8px 6px 10px;font-size:14px;min-width:0}
+.feed time{direction:ltr;font:600 15px var(--display);color:var(--muted);width:46px;flex:none;font-variant-numeric:tabular-nums}
+.feed .who{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tagk{margin-inline-start:auto;border-radius:5px;padding:1px 8px;background:var(--kbg);color:var(--k);font-weight:600;font-size:13px;white-space:nowrap}
+.x{border:0;background:transparent;width:36px;height:36px;border-radius:8px;font-size:20px;color:var(--muted);flex:none}
+.x:hover{background:var(--surface-2)}
+.banner{margin-top:14px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px;background:var(--surface)}
+.empty a{color:var(--accent);font-weight:600}
+
+/* Bilan */
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+select,.inp{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;max-width:100%;font-size:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:9px 13px;min-height:44px;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.strip{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.strip>div{flex:1 1 120px;padding:10px 14px;border-inline-end:1px solid var(--line);min-width:0}
+.strip>div:last-child{border-inline-end:0}
+.strip .l{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.strip .v{font:700 32px/1.1 var(--display);font-variant-numeric:tabular-nums}
+.v.pos{color:var(--pos)}.v.neg{color:var(--neg)}
+.pstat .v,.dirltr{direction:ltr;unicode-bidi:isolate}
+.keys{margin:12px 0;padding:0;list-style:none;display:grid;gap:2px;color:var(--muted);font-size:14px}
+.keys b{color:var(--ink)}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.prow{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.prow>button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"n name stat" "n vol vol";gap:2px 10px;align-items:center;width:100%;border:0;background:transparent;padding:10px 12px;text-align:start}
+.prow .pn{grid-area:n;font:700 28px/1 var(--display);text-align:center}
+.prow .pname{grid-area:name;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .pstat{grid-area:stat;display:flex;gap:14px;align-items:baseline;font:600 16px var(--display);font-variant-numeric:tabular-nums}
+.pstat small{font:500 11px var(--body);color:var(--muted);margin-inline-end:3px}
+.vol{grid-area:vol;height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden}
+.volin{display:flex;height:100%}
+.volin i{display:block;min-width:2px}
+.volin .pos{background:var(--pos)}.volin .neu{background:var(--neu)}.volin .neg{background:var(--neg)}
+.detail{padding:4px 12px 14px;border-top:1px solid var(--line);display:grid;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.cc{display:inline-flex;gap:6px;align-items:baseline;background:var(--kbg);color:var(--ink);border-inline-start:4px solid var(--k);border-radius:5px;padding:3px 9px;font-size:14px}
+.cc b{font:700 17px var(--display);color:var(--k)}
+.tl{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;display:grid;gap:3px;font-size:14px}
+.tl li{display:flex;gap:10px;align-items:baseline}
+.tl time{direction:ltr;font:600 14px var(--display);color:var(--muted);width:44px;flex:none}
+.tl .p{color:var(--muted);font-size:12px;width:24px;flex:none}
+.tl .kk{color:var(--k);font-weight:600}
+.dl{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:14px;width:100%}
+th,td{padding:7px 9px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;font-size:12px;vertical-align:bottom;white-space:normal;min-width:64px;background:var(--surface-2)}
+th.kh{border-top:4px solid var(--k)}
+th:first-child,td:first-child{position:sticky;inset-inline-start:0;text-align:start;background:var(--surface);z-index:1;min-width:130px;border-inline-end:1px solid var(--line)}
+th:first-child{background:var(--surface-2);z-index:2}
+td.z{color:var(--line)}
+td.v b{font:700 16px var(--display);color:var(--k)}
+tfoot td{font-weight:700;background:var(--surface-2)}
+tfoot td:first-child{background:var(--surface-2)}
+td.sep,th.sep{border-inline-start:2px solid var(--line)}
+.copybox{width:100%;min-height:140px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.4 ui-monospace,Menlo,monospace}
+
+/* Équipe et matchs */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
+.panel h2{font-size:20px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.panel p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.row{display:flex;gap:6px;align-items:center}
+.row.off .inp{opacity:.55}
+.row .inp{min-width:0;flex:1 1 auto}
+.row .num-in{flex:0 0 64px;width:64px;text-align:center;font-weight:700}
+.kindbtn{flex:none;width:44px;height:44px;border-radius:8px;border:2px solid var(--k);background:var(--kbg);color:var(--k);font:700 22px var(--display)}
+.arrow{flex:none;width:36px;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.addrow{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.status{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 10px;background:var(--surface-2);color:var(--muted)}
+.status.live{background:var(--pos-bg);color:var(--pos)}
+.mrow{display:grid;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.mrow .h{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.mrow .acts{display:flex;gap:6px;flex-wrap:wrap}
+.danger{color:var(--neg);border-color:var(--neg)}
+.note{margin-top:14px;padding:10px 12px;border-inline-start:4px solid var(--accent);background:var(--surface);border-radius:8px;font-size:14px}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
+
+/* Navigation */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;
+  padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+nav.tabs .in{display:flex;gap:6px;width:100%;max-width:560px}
+nav.tabs a{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;min-height:52px}
+nav.tabs a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs a.on{color:var(--accent);background:var(--surface-2)}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:8px;padding:9px 14px;font-weight:600;font-size:14px;max-width:calc(100vw - 32px);opacity:0;pointer-events:none;transition:opacity .15s}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.crit:active,.chip:active{transform:none}}
+</style></head><body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">יומן משחק</div>
+    <div class="ctx" id="ctx"></div>
+    <div class="sync" id="sync"><i></i><span>טוען…</span></div>
+  </header>
+  <main id="view"><div class="empty">טוען את הנתונים…</div></main>
+</div>
+<nav class="tabs" id="nav" aria-label="מקטעים"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* Version : false = page en ligne sur claude.ai, true = fichier hors ligne */
+const OFFLINE = true;
+
+/* ---------- Utilitaires ---------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const esc = s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const pad = n=>String(n).padStart(2,'0');
+const clone = o=>JSON.parse(JSON.stringify(o));
+const sleep = ms=>new Promise(r=>setTimeout(r,ms));
+const withTimeout = (p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw new Error('timeout')})]);
+const fmt = s=>{s=Math.max(0,Math.floor(s));return pad(Math.floor(s/60))+':'+pad(s%60)};
+const todayISO = ()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtDate = iso=>{try{return new Date(iso+'T12:00:00').toLocaleDateString('he-IL',{day:'numeric',month:'short',year:'numeric'})}catch(e){return iso||''}};
+const GLYPH = {pos:'+',neg:'−',neu:'•'};
+const KLABEL = {pos:'חיובי',neg:'שלילי',neu:'ניטרלי'};
+const KEY = 'carnet-de-match:v1';
+
+/* ---------- Préréglages de critères ---------- */
+const PRESETS = {
+  football:{label:'כדורגל',items:['+מסירה מוצלחת','+מסירת מפתח','+בישול','+שער','+בעיטה למסגרת','+מאבק שנוצח','+חטיפה','+השבת כדור','+כדרור מוצלח','+הצלה','-מסירה כושלת','-איבוד כדור','-בעיטה מחוץ למסגרת','-מאבק שהופסד','-עבירה שבוצעה','=עבירה נגדו']},
+  basket:{label:'כדורסל',items:['+סל 2 נק׳','+סל 3 נק׳','+זריקת עונשין מוצלחת','+אסיסט','+ריבאונד הגנה','+ריבאונד התקפה','+חטיפה','+חסימה','-זריקה מוחטאת','-זריקת עונשין מוחטאת','-איבוד כדור','-עבירה שבוצעה','=עבירה נגדו']},
+  handball:{label:'כדוריד',items:['+שער','+בישול','+זריקה למסגרת','+הצלת שוער','+חטיפה','+מאבק שנוצח','+זריקת 7 מ׳ שנסחטה','-זריקה מוחטאת','-איבוד כדור','-מסירה כושלת','-מאבק שהופסד','-הרחקה 2 דק׳','=עבירה נגדו']}
+};
+const KMAP = {'+':'pos','-':'neg','=':'neu'};
+const presetCriteria = key=>PRESETS[key].items.map(s=>({id:uid('c'),label:s.slice(1),kind:KMAP[s[0]],off:false}));
+
+/* ---------- État ---------- */
+let cfg = null, matches = [];
+let tomb = new Set();            /* matchs supprimés sur cet appareil, pas encore effacés en ligne */
+const ui = {ready:false,tab:'live',selP:null,armC:null,bilanId:null,per:'all',view:'synth',sort:'num',openP:null,confirm:null,copyText:null,copyName:null,importText:''};
+const sync = {mode:'boot',status:'saved'};
+let dbh = null;
+
+function defaultCfg(){
+  return {
+    team:'הקבוצה שלי',
+    players:Array.from({length:12},(_,k)=>({id:uid('p'),num:String(k+1),name:'שחקן '+(k+1),off:false,ex:true})),
+    criteria:presetCriteria('football'),
+    currentId:null,u:0
+  };
+}
+function newMatch(opp){
+  return {id:uid('m'),opponent:opp||'',date:todayISO(),status:'live',period:1,acc:0,startedAt:null,events:[],createdAt:Date.now(),u:Date.now()};
+}
+function normCfg(c){
+  const d = defaultCfg();
+  return {
+    team:typeof c.team==='string'?c.team:d.team,
+    players:Array.isArray(c.players)?c.players:d.players,
+    criteria:Array.isArray(c.criteria)?c.criteria:d.criteria,
+    currentId:c.currentId||null,u:+c.u||0
+  };
+}
+function normMatch(m){
+  return {
+    id:m.id,opponent:m.opponent||'',date:m.date||todayISO(),status:m.status==='done'?'done':'live',
+    period:m.period||1,acc:+m.acc||0,startedAt:m.startedAt||null,
+    events:Array.isArray(m.events)?m.events:[],createdAt:m.createdAt||0,u:+m.u||0
+  };
+}
+function ensureCurrent(){
+  if(!matches.find(m=>m.id===cfg.currentId)){
+    const last = matches.slice().sort((a,b)=>b.createdAt-a.createdAt)[0];
+    if(last){cfg.currentId=last.id}
+    else{const m=newMatch('');matches.push(m);cfg.currentId=m.id;dirty.m.add(m.id)}
+    dirty.cfg=true;
+  }
+}
+const cur = ()=>matches.find(m=>m.id===cfg.currentId);
+const pmap = ()=>Object.fromEntries(cfg.players.map(p=>[p.id,p]));
+const cmap = ()=>Object.fromEntries(cfg.criteria.map(c=>[c.id,c]));
+const byNum = (a,b)=>{const x=parseFloat(a.num),y=parseFloat(b.num);if(!isNaN(x)&&!isNaN(y)&&x!==y)return x-y;return String(a.num).localeCompare(String(b.num),'he',{numeric:true})};
+const usedPlayer = id=>matches.some(m=>m.events.some(e=>e.p===id));
+const usedCrit = id=>matches.some(m=>m.events.some(e=>e.c===id));
+const elapsedMs = m=>m.acc+(m.startedAt?Date.now()-m.startedAt:0);
+
+/* ---------- Enregistrement ----------
+   1. Chaque changement est copié tout de suite sur l'appareil (localStorage), réseau ou pas.
+   2. En ligne, il est ensuite envoyé à la base ; un envoi bloqué abandonne après 10 s et réessaie.
+   3. Au lancement, la copie de l'appareil et la base sont fusionnées : le plus récent gagne. */
+const dirty = {cfg:false,m:new Set(),del:new Set()};
+let timer=null, flushing=false, again=false, retryT=null;
+const hasDirty = ()=>dirty.cfg||dirty.m.size>0||dirty.del.size>0;
+function mirror(){
+  try{localStorage.setItem(KEY,JSON.stringify({cfg:cfg,matches:matches,del:Array.from(tomb),saved:Date.now()}));return true}
+  catch(e){return false}
+}
+function readLocal(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return null}}
+function setSync(status){
+  sync.status=status;
+  const el=$('#sync'); if(!el) return;
+  let txt;
+  if(sync.mode==='local') txt = status==='error'?'השמירה נכשלה':'נשמר במכשיר';
+  else txt = status==='saving'?'שומר…':status==='error'?'לא מקוון · נשמר במכשיר':'נשמר';
+  el.className='sync '+(status==='error'?'error':status==='saving'?'saving':sync.mode==='local'?'local':'');
+  el.innerHTML='<i></i><span>'+txt+'</span>';
+}
+function schedule(){
+  const ok = mirror();                       /* sauvegarde locale immédiate */
+  if(sync.mode!=='db'){setSync(ok?'saved':'error');return}
+  setSync('saving');
+  clearTimeout(timer);
+  timer=setTimeout(flush,500);
+}
+function saveCfg(){cfg.u=Date.now();dirty.cfg=true;schedule()}
+function touchMatch(m){m.u=Date.now();dirty.m.add(m.id);schedule()}
+const cfgDoc = ()=>clone({team:cfg.team,players:cfg.players,criteria:cfg.criteria,currentId:cfg.currentId,u:cfg.u});
+const matchDoc = m=>clone({opponent:m.opponent,date:m.date,status:m.status,period:m.period,acc:m.acc,startedAt:m.startedAt,events:m.events,createdAt:m.createdAt,u:m.u});
+async function flush(){
+  clearTimeout(timer);
+  if(!dbh){setSync('saved');return}
+  if(flushing){again=true;return}
+  flushing=true;
+  let failed=false;
+  try{
+    if(dirty.cfg){
+      const d=cfgDoc();dirty.cfg=false;
+      try{await withTimeout(dbh.doc('app/config').set(d),10000)}catch(e){dirty.cfg=true;throw e}
+    }
+    for(const id of Array.from(dirty.m)){
+      dirty.m.delete(id);
+      const m=matches.find(x=>x.id===id);
+      if(!m) continue;
+      try{await withTimeout(dbh.doc('matches/'+id).set(matchDoc(m)),10000)}catch(e){dirty.m.add(id);throw e}
+    }
+    for(const id of Array.from(dirty.del)){
+      dirty.del.delete(id);
+      try{await withTimeout(dbh.doc('matches/'+id).delete(),10000);tomb.delete(id)}catch(e){dirty.del.add(id);throw e}
+    }
+    mirror();
+    setSync('saved');
+  }catch(e){
+    failed=true;setSync('error');
+    clearTimeout(retryT);retryT=setTimeout(flush,5000);
+  }finally{
+    flushing=false;
+    if(!failed&&(again||hasDirty())){again=false;schedule()}
+  }
+}
+function flushNow(){mirror();if(sync.mode==='db'&&(hasDirty()||sync.status==='saving'))flush()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushNow()});
+window.addEventListener('pagehide',flushNow);
+window.addEventListener('online',()=>{if(sync.mode==='db'&&hasDirty())flush()});
+
+async function connectDb(){
+  if(OFFLINE) return null;
+  try{
+    if(!window.claude||!window.claude.use) return null;
+    return await Promise.race([window.claude.use('db'),sleep(9000).then(()=>null)]);
+  }catch(e){return null}
+}
+async function loadFromDb(h){
+  for(let i=0;i<3;i++){
+    const r = await withTimeout(Promise.all([h.doc('app/config').get(),h.collection('matches').get()]),10000);
+    const cs=r[0],ms=r[1];
+    const unsure=(cs.metadata.fromCache&&!cs.exists)||(ms.metadata.fromCache&&ms.empty);
+    if(!unsure){
+      return {cfg:cs.exists?clone(cs.data()):null,matches:ms.docs.map(d=>Object.assign({id:d.id},clone(d.data())))};
+    }
+    await sleep(1500);
+  }
+  return null;
+}
+/* Fusion de la copie locale et de la base : pour chaque match, la version la plus récente gagne. */
+function mergeInto(remote,local){
+  const lc=local&&local.cfg?normCfg(local.cfg):null;
+  const rc=remote.cfg?normCfg(remote.cfg):null;
+  if(lc&&(!rc||lc.u>rc.u)){cfg=lc;dirty.cfg=true}
+  else cfg=rc||defaultCfg();
+  if(!rc&&!lc)dirty.cfg=true;
+  tomb=new Set(local&&Array.isArray(local.del)?local.del:[]);
+  const byId=new Map();
+  (remote.matches||[]).map(normMatch).forEach(m=>{if(tomb.has(m.id)){dirty.del.add(m.id)}else byId.set(m.id,m)});
+  tomb.forEach(id=>{if(!byId.has(id))dirty.del.add(id)});
+  ((local&&local.matches)||[]).map(normMatch).forEach(m=>{
+    if(tomb.has(m.id))return;
+    const r=byId.get(m.id);
+    if(!r||m.u>r.u){byId.set(m.id,m);dirty.m.add(m.id)}
+  });
+  matches=Array.from(byId.values());
+  /* joueurs ou critères utilisés par un match mais absents de la config retenue */
+  if(lc&&rc){
+    const other = cfg===lc?rc:lc;
+    const pid=new Set(cfg.players.map(p=>p.id)),cid=new Set(cfg.criteria.map(c=>c.id));
+    other.players.forEach(p=>{if(!pid.has(p.id)&&usedPlayer(p.id)){cfg.players.push(Object.assign({},p,{off:true}));dirty.cfg=true}});
+    other.criteria.forEach(c=>{if(!cid.has(c.id)&&usedCrit(c.id)){cfg.criteria.push(Object.assign({},c,{off:true}));dirty.cfg=true}});
+  }
+}
+async function boot(){
+  render();
+  const local=readLocal();
+  const h = await connectDb();
+  let res=null;
+  if(h){try{res=await loadFromDb(h)}catch(e){res=null}}
+  if(res){
+    dbh=h;sync.mode='db';
+    mergeInto(res,local);
+  } else {
+    sync.mode='local';
+    cfg = local&&local.cfg?normCfg(local.cfg):defaultCfg();
+    matches = (local&&local.matches?local.matches:[]).map(normMatch);
+    tomb = new Set(local&&Array.isArray(local.del)?local.del:[]);
+    if(h&&!OFFLINE) dbh=null;
+  }
+  ensureCurrent();
+  ui.ready=true;
+  route();
+  if(hasDirty()) schedule(); else {mirror();setSync('saved')}
+  if(sync.mode==='local'&&!OFFLINE) toast('לא מקוון: הפעולות נשמרות במכשיר');
+}
+
+/* ---------- Actions de match ---------- */
+let toastT=null;
+function toast(msg){
+  const t=$('#toast');t.textContent=msg;t.classList.add('on');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1900);
+}
+function tag(pid,cid){
+  const m=cur();
+  if(m.status==='done'){toast('המשחק הסתיים. פתחו אותו מחדש כדי לתייג.');return}
+  const p=pmap()[pid],c=cmap()[cid];
+  m.events.push({i:uid('e'),p:pid,c:cid,t:Math.floor(elapsedMs(m)/1000),h:m.period});
+  touchMatch(m);
+  try{navigator.vibrate&&navigator.vibrate(14)}catch(e){}
+  toast('#'+(p?p.num:'?')+' '+(p?p.name:'')+' · '+(c?c.label:''));
+  render();
+}
+function toggleClock(){
+  const m=cur();
+  if(m.status==='done') return;
+  if(m.startedAt){m.acc+=Date.now()-m.startedAt;m.startedAt=null}
+  else m.startedAt=Date.now();
+  touchMatch(m);render();
+}
+function nextPeriod(){
+  const m=cur();
+  if(m.startedAt){m.acc+=Date.now()-m.startedAt;m.startedAt=null}
+  m.period+=1;touchMatch(m);render();
+  toast('תקופה '+m.period+' (השעון מושהה)');
+}
+function adjustClock(sec){
+  const m=cur();
+  const now=elapsedMs(m);
+  const target=Math.max(0,now+sec*1000);
+  m.acc+=target-now;
+  if(m.acc<0)m.acc=0;
+  touchMatch(m);render();
+}
+function finishMatch(){
+  const m=cur();
+  if(m.startedAt){m.acc+=Date.now()-m.startedAt;m.startedAt=null}
+  m.status='done';touchMatch(m);
+  ui.bilanId=m.id;ui.per='all';go('bilan');
+}
+function setCurrent(id,reopen){
+  const m=matches.find(x=>x.id===id);if(!m)return;
+  cfg.currentId=id;
+  if(reopen&&m.status==='done'){m.status='live';touchMatch(m)}
+  ui.selP=null;ui.armC=null;
+  saveCfg();
+}
+
+/* ---------- Statistiques ---------- */
+function computeStats(m,per){
+  const cm=cmap(),pm=pmap();
+  const byId={},cused={};
+  const evs=m.events.filter(e=>per==='all'||e.h===per);
+  const team={total:0,pos:0,neg:0,neu:0};
+  for(const e of evs){
+    const c=cm[e.c];const kind=c?c.kind:'neu';
+    let r=byId[e.p];
+    if(!r){r=byId[e.p]={pid:e.p,n:{},total:0,pos:0,neg:0,neu:0,byP:{},evs:[]}}
+    r.n[e.c]=(r.n[e.c]||0)+1;r.total++;r[kind]++;r.byP[e.h]=(r.byP[e.h]||0)+1;r.evs.push(e);
+    cused[e.c]=(cused[e.c]||0)+1;
+    team.total++;team[kind]++;
+  }
+  const rows=Object.values(byId).map(r=>{
+    r.p=pm[r.pid]||{id:r.pid,num:'?',name:'שחקן שנמחק'};
+    r.net=r.pos-r.neg;
+    r.rate=(r.pos+r.neg)?r.pos/(r.pos+r.neg):null;
+    return r;
+  });
+  team.net=team.pos-team.neg;
+  team.rate=(team.pos+team.neg)?team.pos/(team.pos+team.neg):null;
+  return {rows,team,cused,evs};
+}
+const pct = r=>r==null?'—':Math.round(r*100)+'%';
+const signed = n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
+function sortRows(rows,how){
+  const a=rows.slice();
+  if(how==='total')a.sort((x,y)=>y.total-x.total||byNum(x.p,y.p));
+  else if(how==='rate')a.sort((x,y)=>(y.rate==null?-1:y.rate)-(x.rate==null?-1:x.rate)||y.total-x.total);
+  else if(how==='net')a.sort((x,y)=>y.net-x.net||y.total-x.total);
+  else a.sort((x,y)=>byNum(x.p,y.p));
+  return a;
+}
+
+/* ---------- Export ---------- */
+const slug = s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const csvCell = v=>{v=String(v==null?'':v);return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const toCsv = rows=>'\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
+function fileBase(m){return 'Stats-'+(slug(m.opponent)||'match')+'-'+m.date}
+function bilanCsv(m){
+  const S=computeStats(m,ui.per);
+  const cols=cfg.criteria.filter(c=>S.cused[c.id]);
+  const head=['מספר','שחקן'].concat(cols.map(c=>c.label),['סה״כ','חיוביות','שליליות','ניטרליות','מאזן','הצלחה %']);
+  const rows=[head];
+  sortRows(S.rows,'num').forEach(r=>{
+    rows.push([r.p.num,r.p.name].concat(cols.map(c=>r.n[c.id]||0),[r.total,r.pos,r.neg,r.neu,r.net,r.rate==null?'':Math.round(r.rate*100)]));
+  });
+  const t=S.team;
+  rows.push(['','קבוצה'].concat(cols.map(c=>S.cused[c.id]||0),[t.total,t.pos,t.neg,t.neu,t.net,t.rate==null?'':Math.round(t.rate*100)]));
+  return toCsv(rows);
+}
+function journalCsv(m){
+  const pm=pmap(),cm=cmap();
+  const rows=[['זמן','תקופה','מספר','שחקן','קריטריון','סוג']];
+  m.events.forEach(e=>{
+    const p=pm[e.p],c=cm[e.c];
+    rows.push([fmt(e.t),e.h,p?p.num:'?',p?p.name:'שחקן שנמחק',c?c.label:'קריטריון שנמחק',c?KLABEL[c.kind]:'ניטרלי']);
+  });
+  return toCsv(rows);
+}
+function backupJson(){
+  return JSON.stringify({format:'carnet-de-match',version:1,exportedAt:new Date().toISOString(),cfg:cfg,matches:matches},null,1);
+}
+async function exportFile(name,text,mime){
+  mime=mime||'text/csv';
+  if(!OFFLINE){
+    try{
+      const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;
+      if(d){await d.save({filename:name,data:text});toast('הקובץ נשמר');return}
+    }catch(e){if(e&&e.code==='declined')return}
+  } else {
+    /* Fichier hors ligne : partage iPad si possible, sinon téléchargement */
+    try{
+      const f=new File([text],name,{type:mime});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}
+    }catch(e){if(e&&e.name==='AbortError')return}
+    try{
+      const url=URL.createObjectURL(new Blob([text],{type:mime}));
+      const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),4000);
+    }catch(e){}
+  }
+  try{await navigator.clipboard.writeText(text);toast('הועתק: הדביקו היכן שתרצו')}catch(e){}
+  ui.copyText=text;ui.copyName=name;render();
+}
+
+/* ---------- Vues ---------- */
+function icon(name){
+  const p={
+    live:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/>',
+    bilan:'<path d="M5 20V11M12 20V4M19 20v-7"/>',
+    equipe:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.5a3 3 0 0 1 0 5.5M18 14.3c1.8.8 3 2.6 3 4.7"/>',
+    matchs:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'
+  }[name];
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
+}
+function renderNav(){
+  const items=[['live','חי'],['bilan','סיכום'],['equipe','קבוצה'],['matchs','משחקים']];
+  $('#nav').innerHTML='<div class="in">'+items.map(i=>'<a href="#'+i[0]+'" class="'+(ui.tab===i[0]?'on':'')+'"'+(ui.tab===i[0]?' aria-current="page"':'')+'>'+icon(i[0])+'<span>'+i[1]+'</span></a>').join('')+'</div>';
+}
+function renderCtx(){
+  const el=$('#ctx');if(!el)return;
+  if(!ui.ready){el.textContent='';return}
+  const m=cur();
+  el.textContent=cfg.team+(m&&m.opponent?' · נגד '+m.opponent:'')+(m?' · '+fmtDate(m.date):'');
+}
+function copyPanel(){
+  if(!ui.copyText) return '';
+  return '<div class="panel"><h2>העתקה ידנית</h2><p>אם לא הופיע קובץ, סמנו את הטקסט והעתיקו אותו ('+esc(ui.copyName||'')+').</p><textarea class="copybox" readonly id="copybox">'+esc(ui.copyText)+'</textarea></div>';
+}
+
+function viewLive(){
+  const m=cur(),pm=pmap(),cm=cmap();
+  const players=cfg.players.filter(p=>!p.off).sort(byNum);
+  const crits=cfg.criteria.filter(c=>!c.off);
+  const counts={};m.events.forEach(e=>{counts[e.p]=(counts[e.p]||0)+1});
+  const sel=ui.selP&&pm[ui.selP],armed=ui.armC&&cm[ui.armC];
+  const running=!!m.startedAt;
+  const done=m.status==='done';
+  let hint;
+  if(done) hint='המשחק הסתיים.';
+  else if(sel) hint='<span class="selpill">#'+esc(sel.num)+' '+esc(sel.name)+'</span> הקישו על הפעולה.';
+  else if(armed) hint='נבחרה הפעולה <strong>'+esc(armed.label)+'</strong>. הקישו על השחקן.';
+  else hint='הקישו על שחקן ואז על הפעולה.';
+  const last=m.events.slice(-6).reverse();
+  let h='';
+  h+='<section class="bar" aria-label="שעון">';
+  h+='<div class="bar-a"><div class="clockbox"><div class="clock" id="clock">'+fmt(elapsedMs(m)/1000)+'</div><div class="per">'+(running?'<span class="run"></span>':'')+'תקופה '+m.period+'</div></div>';
+  h+='<div class="ctrls">';
+  h+='<button class="btn primary" data-act="clock"'+(done?' disabled':'')+'>'+(running?'השהה':(m.acc>0?'המשך':'שריקת פתיחה'))+'</button>';
+  h+='<button class="btn" data-act="nextper"'+(done?' disabled':'')+'>התקופה הבאה</button>';
+  h+='<button class="btn small" data-act="adj" data-id="-60" aria-label="הורד דקה" '+(done?'disabled':'')+'>−1′</button>';
+  h+='<button class="btn small" data-act="adj" data-id="60" aria-label="הוסף דקה" '+(done?'disabled':'')+'>+1′</button>';
+  h+='</div></div>';
+  h+='<div class="bar-b"><div class="hint">'+hint+'</div>';
+  h+='<button class="btn small" data-act="undo"'+(m.events.length?'':' disabled')+'>↶ בטל אחרונה</button></div>';
+  h+='</section>';
+  if(done){
+    h+='<div class="banner"><span>המשחק הסתיים. פעולות כבר לא נרשמות.</span><span class="ctrls"><button class="btn" data-act="reopen">פתח מחדש את המשחק</button><a class="btn" href="#bilan" data-act="tobilan">לסיכום</a></span></div>';
+  }
+  h+='<div class="cols">';
+  h+='<section><div class="sec-h"><h2>שחקן</h2><small>'+players.length+' בסגל</small></div>';
+  if(!players.length) h+='<div class="empty">אין שחקנים פעילים. הוסיפו את הסגל בלשונית <a href="#equipe">קבוצה</a>.</div>';
+  else h+='<div class="pgrid">'+players.map(p=>'<button class="chip" data-act="selp" data-id="'+esc(p.id)+'" aria-pressed="'+(ui.selP===p.id)+'"><span class="n">'+esc(p.num)+'</span><span class="nm">'+esc(p.name)+'</span>'+(counts[p.id]?'<span class="cnt">'+counts[p.id]+'</span>':'')+'</button>').join('')+'</div>';
+  h+='</section>';
+  h+='<section><div class="sec-h"><h2>פעולה</h2><small>'+m.events.length+' תויגו</small></div>';
+  if(!crits.length) h+='<div class="empty">אין קריטריונים פעילים. הוסיפו בלשונית <a href="#equipe">קבוצה</a>.</div>';
+  else h+='<div class="cgrid">'+crits.map(c=>'<button class="crit k-'+c.kind+(ui.armC===c.id?' armed':'')+'" data-act="tagc" data-id="'+esc(c.id)+'"><span class="g">'+GLYPH[c.kind]+'</span><span>'+esc(c.label)+'</span></button>').join('')+'</div>';
+  h+='</section></div>';
+  h+='<section style="margin-top:20px"><div class="sec-h"><h2>פעולות אחרונות</h2></div>';
+  if(!last.length) h+='<div class="empty">עדיין לא תויג דבר.</div>';
+  else{
+    h+='<ul class="feed">'+last.map(e=>{
+      const p=pm[e.p],c=cm[e.c];const k=c?c.kind:'neu';
+      return '<li class="k-'+k+'"><time>'+fmt(e.t)+'</time><span class="who">#'+esc(p?p.num:'?')+' '+esc(p?p.name:'שחקן שנמחק')+'</span><span class="tagk">'+esc(c?c.label:'קריטריון שנמחק')+'</span><button class="x" data-act="delev" data-id="'+esc(e.i)+'" aria-label="מחק פעולה זו">×</button></li>';
+    }).join('')+'</ul>';
+  }
+  h+='</section>';
+  h+='<div style="margin-top:20px"><button class="btn danger" data-act="finish"'+(done?' disabled':'')+'>סיים את המשחק והצג סיכום</button></div>';
+  return h;
+}
+
+function viewBilan(){
+  const m=matches.find(x=>x.id===ui.bilanId)||cur();
+  ui.bilanId=m.id;
+  const periods=Array.from(new Set(m.events.map(e=>e.h))).sort((a,b)=>a-b);
+  if(ui.per!=='all'&&periods.indexOf(ui.per)<0)ui.per='all';
+  const S=computeStats(m,ui.per);
+  const cm=cmap();
+  let h='';
+  const opts=matches.slice().sort((a,b)=>(b.date+b.createdAt).localeCompare(a.date+a.createdAt)).map(x=>'<option value="'+esc(x.id)+'"'+(x.id===m.id?' selected':'')+'>'+esc(fmtDate(x.date)+' · '+(x.opponent||'משחק ללא יריבה')+' ('+x.events.length+')')+'</option>').join('');
+  h+='<div class="ctl"><select data-chg="bmatch" aria-label="משחק">'+opts+'</select>';
+  h+='<div class="seg" role="group" aria-label="תצוגה"><button data-act="bview" data-id="synth" aria-pressed="'+(ui.view==='synth')+'">תקציר</button><button data-act="bview" data-id="matrix" aria-pressed="'+(ui.view==='matrix')+'">לפי קריטריון</button></div>';
+  if(periods.length>1){
+    h+='<div class="seg" role="group" aria-label="תקופה"><button data-act="bper" data-id="all" aria-pressed="'+(ui.per==='all')+'">הכול</button>'+periods.map(p=>'<button data-act="bper" data-id="'+p+'" aria-pressed="'+(ui.per===p)+'">ת'+p+'</button>').join('')+'</div>';
+  }
+  h+='</div>';
+  if(!m.events.length){
+    return h+'<div class="empty">לא תויגו פעולות במשחק הזה.<br>עברו ללשונית <a href="#live">חי</a> כדי להתחיל.</div>';
+  }
+  const t=S.team;
+  h+='<div class="strip"><div><div class="l">פעולות</div><div class="v">'+t.total+'</div></div><div><div class="l">חיוביות</div><div class="v pos">'+t.pos+'</div></div><div><div class="l">שליליות</div><div class="v neg">'+t.neg+'</div></div><div><div class="l">הצלחה</div><div class="v">'+pct(t.rate)+'</div></div></div>';
+  const rows=S.rows;
+  const keys=[];
+  if(rows.length>1){
+    const top=sortRows(rows,'total')[0];
+    keys.push('הכי פעיל: <b>#'+esc(top.p.num)+' '+esc(top.p.name)+'</b> ('+top.total+' פעולות)');
+    const eligible=rows.filter(r=>r.pos+r.neg>=5);
+    if(eligible.length){const b=sortRows(eligible,'rate')[0];keys.push('אחוז ההצלחה הגבוה ביותר (5 פעולות מדורגות ומעלה): <b>#'+esc(b.p.num)+' '+esc(b.p.name)+'</b> ('+pct(b.rate)+')')}
+    const bp=rows.slice().sort((a,b)=>b.pos-a.pos)[0];
+    if(bp.pos>0)keys.push('הכי הרבה פעולות חיוביות: <b>#'+esc(bp.p.num)+' '+esc(bp.p.name)+'</b> ('+bp.pos+')');
+    const worst=rows.filter(r=>r.neg>0).sort((a,b)=>b.neg-a.neg)[0];
+    if(worst)keys.push('הכי הרבה פעולות שליליות: <b>#'+esc(worst.p.num)+' '+esc(worst.p.name)+'</b> ('+worst.neg+')');
+  }
+  if(keys.length)h+='<ul class="keys">'+keys.map(k=>'<li>'+k+'</li>').join('')+'</ul>';
+  const tagged=new Set(rows.map(r=>r.pid));
+  const silent=cfg.players.filter(p=>!p.off&&!tagged.has(p.id)).sort(byNum);
+
+  if(ui.view==='synth'){
+    h+='<div class="ctl" style="margin-top:6px"><label class="muted" for="sortsel">מיון לפי</label><select id="sortsel" data-chg="bsort"><option value="num"'+(ui.sort==='num'?' selected':'')+'>מספר</option><option value="total"'+(ui.sort==='total'?' selected':'')+'>מספר פעולות</option><option value="rate"'+(ui.sort==='rate'?' selected':'')+'>הצלחה</option><option value="net"'+(ui.sort==='net'?' selected':'')+'>מאזן</option></select></div>';
+    const maxT=Math.max(1,...rows.map(r=>r.total));
+    h+='<ul class="plist">'+sortRows(rows,ui.sort).map(r=>{
+      const open=ui.openP===r.pid;
+      let d='';
+      if(open){
+        const chips=cfg.criteria.filter(c=>r.n[c.id]).map(c=>'<span class="cc k-'+c.kind+'"><b>'+r.n[c.id]+'</b>'+esc(c.label)+'</span>').join('');
+        const per=Object.keys(r.byP).sort((a,b)=>a-b).map(k=>'תקופה '+esc(k)+': '+r.byP[k]).join(' · ');
+        const tl=r.evs.map(e=>{const c=cm[e.c];const k=c?c.kind:'neu';return '<li class="k-'+k+'"><time>'+fmt(e.t)+'</time><span class="p">ת'+esc(e.h)+'</span><span class="kk">'+GLYPH[k]+' '+esc(c?c.label:'קריטריון שנמחק')+'</span></li>'}).join('');
+        d='<div class="detail"><div><div class="dl">פעולות לפי קריטריון</div><div class="chips">'+chips+'</div></div><div><div class="dl">חלוקה לפי תקופה</div><div>'+per+'</div></div><div><div class="dl">ציר זמן</div><ul class="tl">'+tl+'</ul></div></div>';
+      }
+      return '<li class="prow"><button data-act="openp" data-id="'+esc(r.pid)+'" aria-expanded="'+open+'"><span class="pn">'+esc(r.p.num)+'</span><span class="pname">'+esc(r.p.name)+'</span><span class="pstat"><span><small>פעולות</small>'+r.total+'</span><span class="v '+(r.net>0?'pos':r.net<0?'neg':'')+'"><small>מאזן</small>'+signed(r.net)+'</span><span><small>הצלחה</small>'+pct(r.rate)+'</span></span><span class="vol"><span class="volin" style="width:'+(r.total/maxT*100).toFixed(1)+'%">'+(r.pos?'<i class="pos" style="flex:'+r.pos+'"></i>':'')+(r.neu?'<i class="neu" style="flex:'+r.neu+'"></i>':'')+(r.neg?'<i class="neg" style="flex:'+r.neg+'"></i>':'')+'</span></span></button>'+d+'</li>';
+    }).join('')+'</ul>';
+    h+='<p class="muted" style="font-size:13px">פס: כמות הפעולות של השחקן. ירוק חיובי, כחול ניטרלי, אדום שלילי. מאזן = חיוביות − שליליות. הצלחה = חיוביות ÷ (חיוביות + שליליות).</p>';
+  } else {
+    const cols=cfg.criteria.filter(c=>S.cused[c.id]);
+    let tb='<div class="tw"><table><thead><tr><th>שחקן</th>'+cols.map(c=>'<th class="kh k-'+c.kind+'">'+esc(c.label)+'</th>').join('')+'<th class="sep">סה״כ</th><th>+</th><th>−</th><th>מאזן</th><th>הצלחה</th></tr></thead><tbody>';
+    sortRows(rows,ui.sort).forEach(r=>{
+      tb+='<tr><td><b>'+esc(r.p.num)+'</b> '+esc(r.p.name)+'</td>'+cols.map(c=>r.n[c.id]?'<td class="v k-'+c.kind+'"><b>'+r.n[c.id]+'</b></td>':'<td class="z">·</td>').join('')+'<td class="sep"><b>'+r.total+'</b></td><td>'+r.pos+'</td><td>'+r.neg+'</td><td class="dirltr">'+signed(r.net)+'</td><td>'+pct(r.rate)+'</td></tr>';
+    });
+    tb+='</tbody><tfoot><tr><td>קבוצה</td>'+cols.map(c=>'<td>'+(S.cused[c.id]||0)+'</td>').join('')+'<td class="sep">'+t.total+'</td><td>'+t.pos+'</td><td>'+t.neg+'</td><td class="dirltr">'+signed(t.net)+'</td><td>'+pct(t.rate)+'</td></tr></tfoot></table></div>';
+    h+=tb;
+  }
+  if(silent.length)h+='<p class="muted" style="font-size:14px;margin-top:12px">ללא פעולה מתויגת: '+silent.map(p=>'#'+esc(p.num)+' '+esc(p.name)).join(', ')+'.</p>';
+  h+='<div class="panel"><h2>ייצוא</h2><p>קובצי CSV שנפתחים ב־Excel וב־Google Sheets.</p><div class="pills"><button class="btn" data-act="expbilan">סיכום לפי שחקן</button><button class="btn" data-act="expjournal">יומן פעולות</button></div></div>';
+  h+=copyPanel();
+  return h;
+}
+
+function viewEquipe(){
+  const players=cfg.players.slice().sort(byNum);
+  const nextNum=String(players.reduce((mx,p)=>{const n=parseInt(p.num,10);return isNaN(n)?mx:Math.max(mx,n)},0)+1);
+  let h='';
+  if(cfg.players.some(p=>p.ex)) h+='<div class="note">סגל לדוגמה. החליפו את השמות בשחקנים שלכם, או ייבאו גיבוי מהלשונית <a href="#matchs">משחקים</a>.</div>';
+  h+='<div class="panel"><h2>קבוצה</h2><p>השם מופיע בראש המסך.</p><input class="inp" style="width:100%" data-bind="team" value="'+esc(cfg.team)+'" aria-label="שם הקבוצה"></div>';
+  h+='<div class="panel"><h2>שחקנים</h2><p>הסתרת שחקן מוציאה אותו ממסך החי בלי לאבד את הנתונים שלו.</p><ul class="rows">';
+  h+=players.map(p=>'<li class="row'+(p.off?' off':'')+'"><input class="inp num-in" inputmode="numeric" data-bind="pnum" data-id="'+esc(p.id)+'" value="'+esc(p.num)+'" aria-label="מספר"><input class="inp" data-bind="pname" data-id="'+esc(p.id)+'" value="'+esc(p.name)+'" aria-label="שם השחקן"><button class="btn small" data-act="ptoggle" data-id="'+esc(p.id)+'">'+(p.off?'הצג':'הסתר')+'</button>'+(usedPlayer(p.id)?'':'<button class="x" data-act="pdel" data-id="'+esc(p.id)+'" aria-label="מחק שחקן">×</button>')+'</li>').join('');
+  h+='</ul><div class="addrow"><input class="inp num-in" style="flex:0 0 64px;width:64px;text-align:center" id="newPNum" inputmode="numeric" value="'+nextNum+'" aria-label="מספר השחקן החדש"><input class="inp" style="flex:1 1 140px" id="newPName" data-enter="padd" placeholder="שם השחקן" aria-label="שם השחקן החדש"><button class="btn primary" data-act="padd">הוסף</button></div></div>';
+  h+='<div class="panel"><h2>קריטריונים</h2><p>הסמל מציין את הסוג: + חיובי, − שלילי, • ניטרלי. הקישו עליו כדי לשנות.</p><ul class="rows">';
+  h+=cfg.criteria.map((c,i)=>'<li class="row k-'+c.kind+(c.off?' off':'')+'"><button class="kindbtn" data-act="ckind" data-id="'+esc(c.id)+'" aria-label="סוג: '+KLABEL[c.kind]+'">'+GLYPH[c.kind]+'</button><input class="inp" data-bind="clabel" data-id="'+esc(c.id)+'" value="'+esc(c.label)+'" aria-label="שם הקריטריון"><button class="arrow" data-act="cup" data-id="'+esc(c.id)+'" aria-label="העלה"'+(i===0?' disabled':'')+'>↑</button><button class="arrow" data-act="cdown" data-id="'+esc(c.id)+'" aria-label="הורד"'+(i===cfg.criteria.length-1?' disabled':'')+'>↓</button><button class="btn small" data-act="ctoggle" data-id="'+esc(c.id)+'">'+(c.off?'הצג':'הסתר')+'</button>'+(usedCrit(c.id)?'':'<button class="x" data-act="cdel" data-id="'+esc(c.id)+'" aria-label="מחק קריטריון">×</button>')+'</li>').join('');
+  h+='</ul><div class="addrow"><select id="newCKind" aria-label="סוג הקריטריון החדש"><option value="pos">+ חיובי</option><option value="neg">− שלילי</option><option value="neu">• ניטרלי</option></select><input class="inp" style="flex:1 1 140px" id="newCLabel" data-enter="cadd" placeholder="קריטריון חדש" aria-label="שם הקריטריון החדש"><button class="btn primary" data-act="cadd">הוסף</button></div></div>';
+  h+='<div class="panel"><h2>תבניות</h2><p>מסתיר את הקריטריונים הנוכחיים ומוסיף את אלה של הענף שנבחר. נתונים שכבר נשמרו לא נמחקים.</p><div class="pills">';
+  Object.keys(PRESETS).forEach(k=>{
+    const conf=ui.confirm==='preset:'+k;
+    h+='<button class="btn'+(conf?' primary':'')+'" data-act="preset" data-id="'+k+'">'+(conf?'אישור: '+PRESETS[k].label:PRESETS[k].label)+'</button>';
+  });
+  h+='</div></div>';
+  return h;
+}
+
+function viewMatchs(){
+  const list=matches.slice().sort((a,b)=>(b.date+String(b.createdAt)).localeCompare(a.date+String(a.createdAt)));
+  let h='<div class="panel"><h2>משחק חדש</h2><p>יוצר משחק ריק ופותח אותו במצב חי. הסגל והקריטריונים נשארים.</p><div class="addrow" style="margin-top:0"><input class="inp" style="flex:1 1 160px" id="newOpp" data-enter="mnew" placeholder="יריבה" aria-label="יריבה"><input class="inp" type="date" id="newDate" value="'+todayISO()+'" aria-label="תאריך המשחק"><button class="btn primary" data-act="mnew">צור ושחק</button></div></div>';
+  h+='<div class="panel"><h2>היסטוריה</h2><p>'+list.length+' משחקים.</p><div class="rows" style="gap:10px">';
+  h+=list.map(m=>{
+    const isCur=m.id===cfg.currentId;
+    const conf=ui.confirm==='mdel:'+m.id;
+    return '<div class="mrow"><div class="h"><div><b>'+esc(fmtDate(m.date))+'</b> <span class="muted">· '+m.events.length+' פעולות'+'</span></div><div class="pills"><span class="status '+(m.status==='live'?'live':'')+'">'+(m.status==='live'?'בתהליך':'הסתיים')+'</span>'+(isCur?'<span class="status">פתוח במצב חי</span>':'')+'</div></div><input class="inp" data-bind="mopp" data-id="'+esc(m.id)+'" value="'+esc(m.opponent)+'" placeholder="יריבה" aria-label="יריבה"><div class="acts"><button class="btn small" data-act="mlive" data-id="'+esc(m.id)+'">'+(m.status==='done'?'פתח מחדש במצב חי':'פתח במצב חי')+'</button><button class="btn small" data-act="mbilan" data-id="'+esc(m.id)+'">סיכום</button><button class="btn small danger" data-act="mdel" data-id="'+esc(m.id)+'">'+(conf?'אשר מחיקה':'מחק')+'</button></div></div>';
+  }).join('');
+  h+='</div></div>';
+  h+='<div class="panel"><h2>גיבוי</h2><p>קובץ שמכיל הכול: קבוצה, קריטריונים ומשחקים. הוא משמש כעותק גיבוי ולהעברת משחקים בין מכשירים או גרסאות. הייבוא מוסיף את משחקי הקובץ בלי למחוק את מה שכבר כאן.</p>';
+  h+='<div class="pills"><button class="btn primary" data-act="expall">צור גיבוי</button><label class="btn filebtn">ייבא קובץ<input type="file" accept=".json,application/json,text/plain" data-chg="impfile" aria-label="ייבוא קובץ גיבוי"></label></div>';
+  h+='<p style="margin-top:12px">או הדביקו טקסט של גיבוי:</p><textarea class="copybox" id="imptext" data-bind="imptext" placeholder="הדביקו כאן את תוכן הגיבוי" style="min-height:90px">'+esc(ui.importText)+'</textarea><div class="addrow"><button class="btn" data-act="imppaste">ייבא את הטקסט שהודבק</button></div></div>';
+  h+=copyPanel();
+  return h;
+}
+
+function viewLoading(){
+  return '<div class="empty">טוען את הנתונים…</div>';
+}
+
+/* ---------- Import ---------- */
+function importBackup(text){
+  let d;
+  try{d=JSON.parse(text)}catch(e){toast('הקובץ הזה אינו גיבוי תקין');return}
+  if(!d||!Array.isArray(d.matches)||!d.cfg){toast('הקובץ הזה אינו גיבוי תקין');return}
+  const ic=normCfg(d.cfg);
+  const pid=new Set(cfg.players.map(p=>p.id)),cid=new Set(cfg.criteria.map(c=>c.id));
+  const onlyExample=cfg.players.every(p=>p.ex)&&!matches.some(m=>m.events.length);
+  if(onlyExample){
+    cfg.team=ic.team;cfg.players=ic.players;cfg.criteria=ic.criteria;
+  } else {
+    ic.players.forEach(p=>{if(!pid.has(p.id))cfg.players.push(p)});
+    ic.criteria.forEach(c=>{if(!cid.has(c.id))cfg.criteria.push(c)});
+  }
+  let added=0,updated=0;
+  d.matches.map(normMatch).forEach(m=>{
+    if(!m.id)return;
+    tomb.delete(m.id);dirty.del.delete(m.id);
+    const i=matches.findIndex(x=>x.id===m.id);
+    if(i<0){matches.push(m);added++;dirty.m.add(m.id)}
+    else if(m.u>matches[i].u){matches[i]=m;updated++;dirty.m.add(m.id)}
+  });
+  if(onlyExample){
+    /* le match vide d'exemple n'a plus d'utilité */
+    const empty=matches.filter(m=>!m.events.length&&!m.opponent&&!d.matches.some(x=>x.id===m.id));
+    if(empty.length&&matches.length>empty.length){empty.forEach(m=>{matches=matches.filter(x=>x!==m);dirty.m.delete(m.id);tomb.add(m.id);dirty.del.add(m.id)})}
+  }
+  ensureCurrent();
+  ui.importText='';
+  saveCfg();
+  render();
+  toast('נוספו משחקים: '+added+(updated?' · עודכנו: '+updated:''));
+}
+
+/* ---------- Rendu et routage ---------- */
+const TABS=['live','bilan','equipe','matchs'];
+function render(){
+  const v=$('#view');
+  renderNav();
+  if(!ui.ready){v.innerHTML=viewLoading();renderCtx();return}
+  const fn={live:viewLive,bilan:viewBilan,equipe:viewEquipe,matchs:viewMatchs}[ui.tab];
+  v.innerHTML=fn();
+  renderCtx();
+}
+function route(){
+  const h=location.hash.slice(1);
+  ui.tab=TABS.indexOf(h)>=0?h:'live';
+  ui.confirm=null;ui.copyText=null;
+  render();
+  window.scrollTo(0,0);
+}
+function go(tab){
+  if(location.hash==='#'+tab)route();else location.hash=tab;
+}
+window.addEventListener('hashchange',route);
+setInterval(()=>{
+  if(!ui.ready||ui.tab!=='live')return;
+  const el=$('#clock');if(!el)return;
+  const m=cur();if(m)el.textContent=fmt(elapsedMs(m)/1000);
+},250);
+
+/* ---------- Interactions ---------- */
+const actions={
+  selp(id){
+    if(ui.armC){const c=ui.armC;ui.armC=null;ui.selP=id;tag(id,c);return}
+    ui.selP=ui.selP===id?null:id;render();
+  },
+  tagc(id){
+    if(!ui.selP){ui.armC=ui.armC===id?null:id;render();return}
+    tag(ui.selP,id);
+  },
+  clock:toggleClock,
+  nextper:nextPeriod,
+  adj(id){adjustClock(parseInt(id,10))},
+  undo(){
+    const m=cur();if(!m.events.length)return;
+    const e=m.events.pop();touchMatch(m);
+    const p=pmap()[e.p],c=cmap()[e.c];
+    toast('בוטל: #'+(p?p.num:'?')+' · '+(c?c.label:''));render();
+  },
+  delev(id){
+    const m=cur();const i=m.events.findIndex(e=>e.i===id);
+    if(i>=0){m.events.splice(i,1);touchMatch(m);render()}
+  },
+  finish:finishMatch,
+  reopen(){const m=cur();m.status='live';touchMatch(m);render()},
+  tobilan(){ui.bilanId=cur().id},
+  bview(id){ui.view=id;render()},
+  bper(id){ui.per=id==='all'?'all':parseInt(id,10);render()},
+  openp(id){ui.openP=ui.openP===id?null:id;render()},
+  expbilan(){const m=matches.find(x=>x.id===ui.bilanId);exportFile(fileBase(m)+'.csv',bilanCsv(m))},
+  expjournal(){const m=matches.find(x=>x.id===ui.bilanId);exportFile('Log-'+fileBase(m).slice(6)+'.csv',journalCsv(m))},
+  expall(){exportFile('Backup-yoman-mishak-'+todayISO()+'.json',backupJson(),'application/json')},
+  imppaste(){const t=($('#imptext')||{}).value||'';if(!t.trim()){toast('הדביקו קודם גיבוי');return}importBackup(t)},
+  ptoggle(id){const p=cfg.players.find(x=>x.id===id);p.off=!p.off;if(p.off&&ui.selP===id)ui.selP=null;saveCfg();render()},
+  pdel(id){cfg.players=cfg.players.filter(x=>x.id!==id);saveCfg();render()},
+  padd(){
+    const num=$('#newPNum').value.trim(),name=$('#newPName').value.trim();
+    if(!name){$('#newPName').focus();toast('הזינו שם');return}
+    cfg.players.forEach(p=>{p.ex=false});
+    cfg.players.push({id:uid('p'),num:num||'?',name:name,off:false});
+    saveCfg();render();
+    const n=$('#newPName');if(n)n.focus();
+  },
+  ckind(id){const c=cfg.criteria.find(x=>x.id===id);c.kind={pos:'neg',neg:'neu',neu:'pos'}[c.kind];saveCfg();render()},
+  ctoggle(id){const c=cfg.criteria.find(x=>x.id===id);c.off=!c.off;if(c.off&&ui.armC===id)ui.armC=null;saveCfg();render()},
+  cdel(id){cfg.criteria=cfg.criteria.filter(x=>x.id!==id);saveCfg();render()},
+  cup(id){const i=cfg.criteria.findIndex(x=>x.id===id);if(i>0){const t=cfg.criteria[i];cfg.criteria[i]=cfg.criteria[i-1];cfg.criteria[i-1]=t;saveCfg();render()}},
+  cdown(id){const i=cfg.criteria.findIndex(x=>x.id===id);if(i>=0&&i<cfg.criteria.length-1){const t=cfg.criteria[i];cfg.criteria[i]=cfg.criteria[i+1];cfg.criteria[i+1]=t;saveCfg();render()}},
+  cadd(){
+    const label=$('#newCLabel').value.trim(),kind=$('#newCKind').value;
+    if(!label){$('#newCLabel').focus();toast('הזינו שם קריטריון');return}
+    cfg.criteria.push({id:uid('c'),label:label,kind:kind,off:false});
+    saveCfg();render();
+    const n=$('#newCLabel');if(n)n.focus();
+  },
+  preset(id){
+    if(ui.confirm!=='preset:'+id){ui.confirm='preset:'+id;render();return}
+    cfg.criteria.forEach(c=>{c.off=true});
+    presetCriteria(id).forEach(n=>{
+      const ex=cfg.criteria.find(c=>c.label.toLowerCase()===n.label.toLowerCase()&&c.kind===n.kind);
+      if(ex)ex.off=false;else cfg.criteria.push(n);
+    });
+    ui.confirm=null;ui.armC=null;saveCfg();render();toast('נטענו הקריטריונים של '+PRESETS[id].label);
+  },
+  mnew(){
+    const opp=$('#newOpp').value.trim(),date=$('#newDate').value||todayISO();
+    const m=newMatch(opp);m.date=date;matches.push(m);
+    cfg.currentId=m.id;ui.selP=null;ui.armC=null;
+    touchMatch(m);saveCfg();go('live');
+  },
+  mlive(id){setCurrent(id,true);go('live')},
+  mbilan(id){ui.bilanId=id;ui.per='all';ui.openP=null;go('bilan')},
+  mdel(id){
+    if(ui.confirm!=='mdel:'+id){ui.confirm='mdel:'+id;render();return}
+    matches=matches.filter(m=>m.id!==id);
+    dirty.m.delete(id);dirty.del.add(id);tomb.add(id);
+    if(cfg.currentId===id){
+      const last=matches.slice().sort((a,b)=>b.createdAt-a.createdAt)[0];
+      if(last)cfg.currentId=last.id;
+      else{const m=newMatch('');matches.push(m);cfg.currentId=m.id;dirty.m.add(m.id)}
+      saveCfg();
+    }
+    if(ui.bilanId===id)ui.bilanId=null;
+    ui.confirm=null;schedule();render();
+  }
+};
+const binds={
+  team(id,v){cfg.team=v;saveCfg();renderCtx()},
+  pnum(id,v){const p=cfg.players.find(x=>x.id===id);if(p){p.num=v.trim();p.ex=false;saveCfg()}},
+  pname(id,v){const p=cfg.players.find(x=>x.id===id);if(p){p.name=v;p.ex=false;saveCfg()}},
+  clabel(id,v){const c=cfg.criteria.find(x=>x.id===id);if(c){c.label=v;saveCfg()}},
+  mopp(id,v){const m=matches.find(x=>x.id===id);if(m){m.opponent=v;touchMatch(m);renderCtx()}},
+  imptext(id,v){ui.importText=v}
+};
+const chgs={
+  bmatch(v){ui.bilanId=v;ui.per='all';ui.openP=null;render()},
+  bsort(v){ui.sort=v;render()},
+  impfile(v,t){
+    const f=t.files&&t.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>importBackup(String(r.result||''));
+    r.onerror=()=>toast('לא ניתן לקרוא את הקובץ');
+    r.readAsText(f);
+  }
+};
+const root=document.body;
+root.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t||t.disabled)return;
+  const f=actions[t.dataset.act];
+  if(f){if(t.tagName!=='A')e.preventDefault();f(t.dataset.id,t,e)}
+});
+root.addEventListener('input',e=>{
+  const t=e.target;const b=t.dataset&&t.dataset.bind;
+  if(b&&binds[b])binds[b](t.dataset.id,t.value,t);
+});
+root.addEventListener('change',e=>{
+  const t=e.target;const c=t.dataset&&t.dataset.chg;
+  if(c&&chgs[c])chgs[c](t.value,t);
+});
+root.addEventListener('keydown',e=>{
+  const t=e.target;
+  if(e.key==='Enter'&&t.dataset&&t.dataset.enter&&actions[t.dataset.enter]){e.preventDefault();actions[t.dataset.enter]()}
+});
+
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js').catch(()=>{})}catch(e){}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+boot();
+})();
+</script>
+</body></html>
